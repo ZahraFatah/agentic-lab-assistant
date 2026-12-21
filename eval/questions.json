@@ -1,10 +1,10 @@
 [
-  {"language": "en", "question": "How is ejection fraction calculated?", "expected": ["echo_protocol"]},
-  {"language": "en", "question": "Which heart views should be recorded?", "expected": ["echo_protocol"]},
-  {"language": "en", "question": "How many heartbeats per clip are needed?", "expected": ["echo_protocol"]},
-  {"language": "en", "question": "How do I score overlap between a predicted and a true mask?", "expected": ["segmentation"]},
-  {"language": "en", "question": "Turning network probabilities into a binary mask", "expected": ["segmentation"]},
-  {"language": "en", "question": "Which table has end-diastolic and end-systolic volumes?", "expected": ["measurements"]},
-  {"language": "en", "question": "What can a widened pulmonary artery mean?", "expected": ["sample_paper"]},
-  {"language": "en", "question": "How long did the network need per scan?", "expected": ["sample_paper"]}
+  {"question": "How is ejection fraction calculated?", "expected": ["echo_protocol"]},
+  {"question": "Which heart views should be recorded?", "expected": ["echo_protocol"]},
+  {"question": "How many heartbeats per clip are needed?", "expected": ["echo_protocol"]},
+  {"question": "How do I score overlap between a predicted and a true mask?", "expected": ["segmentation"]},
+  {"question": "Turning network probabilities into a binary mask", "expected": ["segmentation"]},
+  {"question": "Which table has end-diastolic and end-systolic volumes?", "expected": ["measurements"]},
+  {"question": "What can a widened pulmonary artery mean?", "expected": ["sample_paper"]},
+  {"question": "How long did the network need per scan?", "expected": ["sample_paper"]}
 ]

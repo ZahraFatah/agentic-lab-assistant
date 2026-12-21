@@ -1,20 +1,39 @@
 # AI Native Lab
 
-Local agents for lab work. Part 1 is the **librarian**: it reads lab files, builds a
-searchable index, and answers with the path, section, snippet and reason for each match.
+Local agents for lab work:
+
+1. The **librarian** reads lab files, builds a searchable index, and answers with the path,
+   section, snippet and reason for each match.
+2. The **tutor** explains a topic using only what the librarian found, with a source and a
+   quote for every statement. If the files hold no answer, it says so.
+3. The **curator** (in progress) maps the lab's scans. Its first step finds out which file
+   formats there are and which readers are missing.
 
 ## Run it
 
 ```powershell
 pip install -r requirements.txt
 ollama pull nomic-embed-text
+ollama pull qwen3:8b
 python scripts/index.py sample_data
 python scripts/search.py "how is ejection fraction computed"
+python scripts/ask.py "how is ejection fraction calculated"
 python tests/test_librarian.py
 ```
 
 Ollama must be running: it lets the search match by meaning. Without Ollama, add
 `--backend keyword` to `index.py` to match words instead.
+
+### Survey the lab data
+
+Copy `.env.example` to `.env` and set `LAB_DATA` to a folder outside this project. Then:
+
+```powershell
+python scripts/survey.py
+```
+
+It only reads the data, and at most 4 KB of each file. Run it again at any time, also while files are still
+being copied: unchanged files are skipped. The printed summary has no file or folder names.
 
 ## How it works
 
@@ -23,12 +42,21 @@ Ollama must be running: it lets the search match by meaning. Without Ollama, add
 3. `embedder.py` asks Ollama to turn each piece into a vector.
 4. `librarian.py` writes `index/`, combines search by meaning with search by words, and
    returns the 5 best matches. Every search is logged in `index/searches.jsonl`.
+5. `tutor.py` gives those 5 passages to `qwen3:8b`. Python then checks that each quote really
+   is in the cited passage, and removes statements that fail. This proves the quote is real,
+   not that the statement explains it correctly, so read the quote too.
+
+6. `survey.py` recognises each file by its first bytes, not only by its extension.
+7. `catalog.py` defines `lab.db`, the SQLite database all agents share: projects, subjects,
+   sessions, files, links between files, code commits and runs. Papers and lab data use the
+   same layout in two separate databases, so names of lab files stay outside this project.
+8. `config/models.yaml` sets the model of each agent. Only local Ollama models are connected.
 
 ## Evaluation
 
 `python scripts/evaluate.py sample_data` asks the questions in `eval/questions.json` and
 checks whether the right file is among the first 3 results. The sample is tiny, so the real
-test was run on 14 lab papers with 24 questions, which stay private:
+test was run on 14 lab papers with 20 questions, which stay private:
 
 | Setup | hit@1 | hit@3 |
 |---|---|---|
@@ -36,8 +64,10 @@ test was run on 14 lab papers with 24 questions, which stay private:
 | Meaning and words (current) | 19/20 | 19/20 |
 | Meaning and words, reference lists removed | 17/20 | 19/20 |
 
-These are the 20 English questions. In Persian only 1 of 4 is found, so questions are
-translated to English first. The set is small, so a difference of one question means little.
+The set is small, so a difference of one question means little.
+
+`python scripts/evaluate_tutor.py sample_data` checks the tutor, including questions the files
+cannot answer. It passes 11 of 11 on the sample and 10 of 10 on the private papers.
 
 ## Privacy
 

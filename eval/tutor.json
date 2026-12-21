@@ -1,0 +1,13 @@
+[
+  {"question": "How is ejection fraction calculated?", "expected": ["echo_protocol"], "mentions": ["EDV", "ESV"]},
+  {"question": "What does the Dice score measure?", "expected": ["segmentation"], "mentions": ["overlap"]},
+  {"question": "What can a widened pulmonary artery suggest?", "expected": ["sample_paper"], "mentions": ["pressure"]},
+  {"question": "How is EF computed from the ventricle volumes?", "expected": ["echo_protocol"], "mentions": ["EDV", "ESV"]},
+  {"question": "How many heartbeats should each clip contain?", "expected": ["echo_protocol"], "mentions": ["three heartbeats"]},
+  {"question": "What is the normal range of ejection fraction?", "expected": [], "mentions": []},
+  {"question": "Which transducer frequency should be used for the apical view?", "expected": [], "mentions": []},
+  {"question": "Who won the 2022 World Cup?", "expected": [], "mentions": []},
+  {"question": "What is the normal diameter of the pulmonary artery?", "expected": [], "mentions": []},
+  {"question": "What is a wide pulmonary artery a sign of?", "expected": ["sample_paper"], "mentions": ["pressure"]},
+  {"question": "Which heart views should be recorded?", "expected": ["echo_protocol"], "mentions": ["apical"]}
+]
