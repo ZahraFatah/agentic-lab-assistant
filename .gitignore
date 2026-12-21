@@ -1,0 +1,11 @@
+# Built from lab data: never goes to GitHub
+index/
+# Real lab data stays out of git
+data/
+*.dcm
+*.nii
+*.nii.gz
+.venv/
+__pycache__/
+*.pyc
+.env
