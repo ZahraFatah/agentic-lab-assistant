@@ -1,2 +1,4 @@
-pypdf>=5  # only needed to read PDF files
-fonttools  # lets pypdf decode the fonts in some papers
+sqlalchemy>=2.1,<3  # the catalog database
+pyyaml>=6           # the files in config/
+pypdf>=5            # only needed to read PDF files
+fonttools           # lets pypdf decode the fonts in some papers

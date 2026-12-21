@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from labagent import config, librarian
-from labagent.embedder import OllamaError
+from labagent.ollama import ModelError
 
 sys.stdout.reconfigure(encoding="utf-8")
 parser = argparse.ArgumentParser(description=__doc__)
@@ -15,7 +15,7 @@ parser.add_argument("--backend", choices=["ollama", "keyword"], default="ollama"
 args = parser.parse_args()
 try:
     catalog = librarian.build_index(args.source, args.backend)
-except (OllamaError, FileNotFoundError) as error:
+except (ModelError, FileNotFoundError) as error:
     sys.exit(f"ERROR: {error}\nThe index was not changed.")
 for row in catalog:
     print(f"{row['kind']:6} {row['chunks']:3} chunks  {row['status']:12}  {row['path']}")

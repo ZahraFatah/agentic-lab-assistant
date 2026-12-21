@@ -1,0 +1,7 @@
+# Copy this file to projects.yaml and describe your projects. Git ignores projects.yaml,
+# because project and folder names can reveal unpublished work.
+projects:
+  - name: example-project
+    description: One line about the goal.
+    data_folders: [ExampleFolder]   # top-level folders inside LAB_DATA
+    repos: [https://github.com/user/example-repo]

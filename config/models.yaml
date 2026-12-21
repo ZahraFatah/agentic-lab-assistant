@@ -1,0 +1,5 @@
+# Which model each agent uses, written as provider/model.
+# "ollama" runs on this computer. No cloud provider is connected yet.
+embedding: ollama/nomic-embed-text
+agents:
+  tutor: ollama/qwen3:8b

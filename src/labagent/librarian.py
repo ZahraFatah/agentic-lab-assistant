@@ -1,5 +1,4 @@
 """The librarian: build the index, then search it. Writes only inside index/."""
-import csv
 import hashlib
 import json
 import math
@@ -10,7 +9,10 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy import select, update
+
 from . import config
+from .catalog import File, FileLink, open_catalog, save_file
 from .chunking import chunk_text
 from .embedder import embed
 from .readers import classify, read_file, redact
@@ -47,8 +49,8 @@ def build_index(source: Path, backend: str = "ollama", index_dir: Path | None = 
                 chunks.append({"path": str(path), "section": section, "text": piece})
         info = path.stat()
         catalog.append({
-            "path": str(path), "kind": kind, "size_bytes": info.st_size,
-            "modified": datetime.fromtimestamp(info.st_mtime).isoformat(timespec="seconds"),
+            "path": str(path.relative_to(source)), "extension": path.suffix.lower(), "kind": kind,
+            "size_bytes": info.st_size, "modified_ns": info.st_mtime_ns, "sha256": digest,
             "chunks": len(chunks) - before, "status": status})
 
     if backend == "ollama" and chunks:  # before writing, so a failure keeps the old index
@@ -57,16 +59,32 @@ def build_index(source: Path, backend: str = "ollama", index_dir: Path | None = 
 
     vectors_dir = index_dir / "vectors"
     vectors_dir.mkdir(parents=True, exist_ok=True)
-    with (index_dir / "catalog.csv").open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, ["path", "kind", "size_bytes", "modified", "chunks", "status"])
-        writer.writeheader()
-        writer.writerows(catalog)
+    save_catalog(index_dir, str(source), catalog)
     with (vectors_dir / "chunks.jsonl").open("w", encoding="utf-8") as f:
         f.writelines(json.dumps(c, ensure_ascii=False) + "\n" for c in chunks)
     (vectors_dir / "meta.json").write_text(
         json.dumps({"backend": backend, "model": config.EMBED_MODEL if backend == "ollama" else None}),
         encoding="utf-8")
     return catalog
+
+
+def save_catalog(index_dir: Path, root: str, catalog: list[dict]) -> None:
+    """Record the files in lab.db, and link each copy to the file that was indexed."""
+    with open_catalog(index_dir) as db:
+        # The index holds one folder at a time, so nothing else is searchable any more.
+        db.execute(update(File).values(chunks=0))
+        db.execute(update(File).where(File.root == root).values(missing=True))
+        originals = {}
+        for row in catalog:
+            save_file(db, root, **row)
+            file_id = db.scalar(select(File.id).where(File.root == root, File.path == row["path"]))
+            parent = originals.setdefault(row["sha256"], file_id)
+            linked = db.scalar(select(FileLink.id).where(
+                FileLink.child_id == file_id, FileLink.parent_id == parent, FileLink.relation == "duplicate_of"))
+            if parent != file_id and linked is None:
+                db.add(FileLink(child_id=file_id, parent_id=parent, relation="duplicate_of",
+                                evidence="same sha256", confirmed=False))
+        db.commit()
 
 
 def words(text: str) -> list[str]:
@@ -139,7 +157,7 @@ def search(query: str, top_k: int = config.TOP_K, index_dir: Path | None = None,
         shared = sorted(set(words(query)) & set(words(chunk["section"] + " " + chunk["text"])))
         why = ", ".join(f"{name} rank {p[i]}" for name, p in by_method.items() if i in p)
         why += f"; shared words: {', '.join(shared)}" if shared else "; no shared words"
-        results.append({"path": chunk["path"], "section": chunk["section"],
+        results.append({"path": chunk["path"], "section": chunk["section"], "text": chunk["text"],
                         "snippet": " ".join(chunk["text"].split())[:240], "why": why})
     if log:
         log_search(index_dir, query, mode, results, started)

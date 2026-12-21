@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from labagent import config, librarian
-from labagent.embedder import OllamaError
+from labagent.ollama import ModelError
 
 sys.stdout.reconfigure(encoding="utf-8")
 parser = argparse.ArgumentParser(description=__doc__)
@@ -14,7 +14,7 @@ parser.add_argument("-k", type=int, default=config.TOP_K, help="number of result
 args = parser.parse_args()
 try:
     results = librarian.search(args.query, args.k)
-except (OllamaError, FileNotFoundError, ValueError) as error:
+except (ModelError, FileNotFoundError, ValueError) as error:
     sys.exit(f"ERROR: {error}")
 if not results:
     print("Nothing found.")
