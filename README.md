@@ -26,8 +26,9 @@ Ollama must be running: it lets the search match by meaning. Without Ollama, add
 
 ## Evaluation
 
-`python scripts/evaluate.py data/papers` asks the 24 questions in `eval/questions.json` and
-checks whether the right paper is among the first 3 results. On 14 unique papers:
+`python scripts/evaluate.py sample_data` asks the questions in `eval/questions.json` and
+checks whether the right file is among the first 3 results. The sample is tiny, so the real
+test was run on 14 lab papers with 24 questions, which stay private:
 
 | Setup | hit@1 | hit@3 |
 |---|---|---|
@@ -35,7 +36,7 @@ checks whether the right paper is among the first 3 results. On 14 unique papers
 | Meaning and words (current) | 19/20 | 19/20 |
 | Meaning and words, reference lists removed | 17/20 | 19/20 |
 
-These are the English questions. In Persian only 1 of 4 is found, so questions are
+These are the 20 English questions. In Persian only 1 of 4 is found, so questions are
 translated to English first. The set is small, so a difference of one question means little.
 
 ## Privacy

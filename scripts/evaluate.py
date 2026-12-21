@@ -1,6 +1,9 @@
-"""Score the search on eval/questions.json:  python scripts/evaluate.py data/papers
+"""Score the search on questions with known answers.
 
-hit@3 = share of questions whose expected paper is among the first 3 results.
+Public sample:  python scripts/evaluate.py sample_data
+Private papers: python scripts/evaluate.py data/papers --questions eval/questions.private.json
+
+hit@3 = share of questions whose expected file is among the first 3 results.
 """
 import argparse
 import json
@@ -16,8 +19,9 @@ from labagent import librarian
 sys.stdout.reconfigure(encoding="utf-8")
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source", type=Path)
+parser.add_argument("--questions", type=Path, default=ROOT / "eval" / "questions.json")
 args = parser.parse_args()
-questions = json.loads((ROOT / "eval" / "questions.json").read_text(encoding="utf-8"))
+questions = json.loads(args.questions.read_text(encoding="utf-8"))
 
 
 def position(question: dict, index_dir: Path, mode: str) -> int | None:

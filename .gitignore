@@ -1,5 +1,7 @@
 # Built from lab data: never goes to GitHub
 index/
+# Evaluation questions about unpublished work
+*.private.json
 # Real lab data stays out of git
 data/
 *.dcm
