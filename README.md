@@ -32,7 +32,8 @@ Copy `.env.example` to `.env` and set `LAB_DATA` to a folder outside this projec
 python scripts/survey.py
 ```
 
-It only reads the data, and at most 4 KB of each file. Run it again at any time, also while files are still
+It only reads the data: at most 4 KB of each file, and then the headers of DICOM and NRRD
+files, never the images. Run it again at any time, also while files are still
 being copied: unchanged files are skipped. The printed summary has no file or folder names.
 
 ## How it works
@@ -50,7 +51,25 @@ being copied: unchanged files are skipped. The printed summary has no file or fo
 7. `catalog.py` defines `lab.db`, the SQLite database all agents share: projects, subjects,
    sessions, files, links between files, code commits and runs. Papers and lab data use the
    same layout in two separate databases, so names of lab files stay outside this project.
-8. `config/models.yaml` sets the model of each agent. Only local Ollama models are connected.
+8. `curator.py` reads DICOM and NRRD headers. Patient IDs and study IDs are stored only as
+   codes made with a secret kept next to the catalog. It groups files into subjects and
+   sessions, and guesses which image each label belongs to. Guesses stay unconfirmed until a
+   person checks them.
+   `scripts/diagnose.py` counts which keys (cleaned IDs, names, folder names, dates) could
+   pair US and MRI subjects, and why labels find no image. It saves nothing.
+   `volunteers.py` pairs US and MRI by the volunteer number in folder and file names: the
+   3 or 4 digits after `MF`, without leading zeros, so `MF0398` and `MF 0398` are the same
+   person. The modality comes from the header, not the name. Dates, series numbers and
+   sizes are not taken for a volunteer. Pairings are unconfirmed guesses, redone each run.
+   The visit (PRE, POST, POST2) comes from Pre-/Post-Training folders or the name, so US and
+   MRI pair by volunteer and visit. Layered echo tracings and enhanced (multi-frame) MRI
+   files are recognised, and headers are read again when these rules change.
+   `scripts/overview.py` does everything in one command: it updates the survey, compares
+   the volunteer groups from the DICOM headers, lists documents that may explain the data,
+   and writes a metadata export to `private/lab_metadata/` (ignored by git; the script
+   refuses to run if it is not). The export has names, sizes, dates and header fields, but
+   no pixel, voxel or IQ values, person names, birth dates or raw patient IDs.
+9. `config/models.yaml` sets the model of each agent. Only local Ollama models are connected.
 
 ## Evaluation
 

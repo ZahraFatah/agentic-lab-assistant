@@ -16,6 +16,7 @@ from labagent.survey import check_folders, summary, survey
 
 sys.stdout.reconfigure(encoding="utf-8")
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--no-headers", action="store_true", help="only find formats; skip DICOM and NRRD headers")
 parser.add_argument("--summary", action="store_true", help="print the last result without scanning")
 args = parser.parse_args()
 try:
@@ -23,7 +24,7 @@ try:
     check_folders(data, catalog, config.ROOT)
     if not args.summary:
         run = survey(data, catalog, config.load_projects(),
-                     lambda count: print(f"  {count} files seen...", flush=True))
+                     lambda count: print(f"  {count} files...", flush=True), not args.no_headers)
         print(", ".join(f"{name}: {count}" for name, count in run.items()) + "\n")
     print(summary(catalog))
 except KeyboardInterrupt:

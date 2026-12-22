@@ -6,6 +6,7 @@ changed are skipped, so it works while data is still being copied.
 """
 import importlib.util
 import os
+import re
 import stat
 from collections import defaultdict
 from pathlib import Path
@@ -13,6 +14,8 @@ from pathlib import Path
 from sqlalchemy import func, select, update
 
 from .catalog import File, open_catalog, save_file, sync_projects
+from .curator import curate, report
+from .volunteers import guess_volunteers, report as volunteer_report
 from .formats import HEAD_BYTES, IMPORT_NAMES, KNOWN_EXTENSIONS, PACKAGES, PROMISES, detect
 
 ROOT_NAME = "LAB_DATA"
@@ -44,7 +47,8 @@ def inspect(path: str, extension: str, info: os.stat_result) -> tuple[str | None
     return found, "incomplete" if found in ("Only zeros", "Empty file") else "ok"
 
 
-def survey(data: Path, catalog: Path, projects: list[dict] = (), progress=lambda count: None) -> dict:
+def survey(data: Path, catalog: Path, projects: list[dict] = (), progress=lambda count: None,
+           headers: bool = True) -> dict:
     """Update the catalog. Returns counts for this run only."""
     run = {"checked": 0, "unchanged": 0, "folder errors": 0}
     seen = set()
@@ -97,6 +101,10 @@ def survey(data: Path, catalog: Path, projects: list[dict] = (), progress=lambda
                            .values(project_id=project_id))
         finally:
             db.commit()
+        if headers and all(importlib.util.find_spec(name) for name in ("pydicom", "nrrd")):
+            run |= curate(db, root, catalog, progress)
+        guess_volunteers(db)
+        db.commit()
     return run
 
 
@@ -115,6 +123,58 @@ def safe_extension(extension: str) -> str:
     return extension if extension in KNOWN_EXTENSIONS else "(other)"
 
 
+VENDORS = ("ge", "siemens", "philips", "canon", "toshiba", "samsung", "hitachi", "esaote", "mindray",
+           "fujifilm", "sonosite", "verasonics", "clarius", "butterfly", "telemed", "ultrasonix", "bk",
+           "supersonic", "zonare", "terason", "alpinion", "konica", "united imaging")
+
+
+def scanner_name(vendor: str | None, model: str | None) -> str:
+    """Known scanner makers only: free text in a header could hold anything."""
+    if not vendor:
+        return "(no maker in header)"
+    words = vendor.lower().replace(",", " ").replace(".", " ").split()
+    maker = next((v for v in VENDORS if v in words or " ".join(words).startswith(v)), None)
+    if maker is None:
+        return "(other maker)"
+    plain_model = model if model and re.fullmatch(r"[A-Za-z0-9 .\-]{1,24}", model) else None
+    return f"{vendor.split()[0][:12]} {plain_model or ''}".strip()
+
+
+def rows_with_paths(db) -> list:
+    return db.execute(select(File.path, File.size_bytes, File.format, File.extension)
+                      .where(File.root == ROOT_NAME, File.missing.is_(False))).all()
+
+
+def raw_file_groups(rows) -> list[str]:
+    """For raw and unknown files: common sizes, and which other files sit next to them."""
+    by_stem = defaultdict(set)
+    for path, _, _, extension in rows:
+        folder, name = os.path.split(path)
+        by_stem[(folder, name.split(".")[0])].add(safe_extension(extension))
+    groups = defaultdict(list)
+    for path, size, found, extension in rows:
+        if found and found.startswith(("Raw binary", "Unknown binary")):
+            groups[found].append((path, size, extension))
+    lines = []
+    for name, files in sorted(groups.items()):
+        sizes = defaultdict(int)
+        partners = defaultdict(int)
+        folders = defaultdict(int)
+        for path, size, extension in files:
+            sizes[human(size)] += 1
+            folder, file_name = os.path.split(path)
+            folders[folder] += 1
+            for other in by_stem[(folder, file_name.split(".")[0])] - {safe_extension(extension)}:
+                partners[other] += 1
+        common = sorted(sizes.items(), key=lambda item: -item[1])[:5]
+        lines += ["", f"{name.upper()} ({len(files)} files in {len(folders)} folders)",
+                  "  most common sizes: " + ", ".join(f"{s} x{n}" for s, n in common),
+                  f"  distinct sizes: {len(sizes)}",
+                  "  files with the same name and another extension: "
+                  + (", ".join(f"{e} x{n}" for e, n in sorted(partners.items(), key=lambda i: -i[1])) or "none")]
+    return lines
+
+
 def summary(catalog: Path) -> str:
     """Text without file or folder names, safe to paste into a chat."""
     with open_catalog(catalog) as db:
@@ -123,6 +183,8 @@ def summary(catalog: Path) -> str:
             .where(File.root == ROOT_NAME, File.missing.is_(False)).order_by(File.top_folder)).all()
         missing = db.scalar(select(func.count()).select_from(File)
                             .where(File.root == ROOT_NAME, File.missing.is_(True)))
+        header_lines = report(db, scanner_name) + volunteer_report(db)
+        raw_groups = raw_file_groups(rows_with_paths(db))
 
     formats = defaultdict(lambda: [0, 0, defaultdict(int)])
     folders = defaultdict(lambda: [0, 0, defaultdict(int)])
@@ -164,4 +226,5 @@ def summary(catalog: Path) -> str:
 
     shown = [f"  {name}: {count}" for name, count in problems.items() if count]
     lines += ["", "TO CHECK"] + (shown or ["  nothing"])
+    lines += header_lines + raw_groups
     return "\n".join(lines)

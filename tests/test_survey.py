@@ -99,8 +99,10 @@ class SurveyTest(unittest.TestCase):
         rows = self.rows("project_id")
         self.assertEqual((rows["US/rf.iq"], rows["MRI/a.nii"]), ([1], [None]))
         db = sqlite3.connect(self.catalog / "lab.db")
-        self.assertEqual(db.execute("SELECT (SELECT COUNT(*) FROM projects), (SELECT COUNT(*) FROM code_repos)").fetchone(), (1, 1))
+        counts = db.execute("SELECT (SELECT COUNT(*) FROM projects WHERE name = 'p1'), "
+                            "(SELECT COUNT(*) FROM code_repos)").fetchone()
         db.close()
+        self.assertEqual(counts, (1, 1))
 
     def test_summary_has_no_names(self):
         survey(self.data, self.catalog)

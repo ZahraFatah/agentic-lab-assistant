@@ -1,5 +1,6 @@
 # Built from lab data: never goes to GitHub
 index/
+private/
 # Project names can reveal unpublished work
 config/projects.yaml
 # Evaluation questions about unpublished work

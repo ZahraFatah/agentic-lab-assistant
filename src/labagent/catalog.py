@@ -64,6 +64,34 @@ class File(Base):
     session_id: Mapped[int | None] = mapped_column(ForeignKey("sessions.id"))
 
 
+class ImageInfo(Base):
+    """What the header of a DICOM or NRRD file says. Personal IDs are stored only as codes."""
+    __tablename__ = "image_info"
+    file_id: Mapped[int] = mapped_column(ForeignKey("files.id"), primary_key=True)
+    modified_ns: Mapped[int]  # the file version this was read from
+    reader_version: Mapped[int | None]  # rules that read it; older rows are read again
+    kind: Mapped[str | None]  # image or label
+    label_reason: Mapped[str | None]
+    modality: Mapped[str | None]  # US, MRI, ...
+    vendor: Mapped[str | None]
+    model: Mapped[str | None]
+    subject_key: Mapped[str | None] = mapped_column(index=True)
+    study_key: Mapped[str | None]
+    series_key: Mapped[str | None] = mapped_column(index=True)
+    series_number: Mapped[int | None]
+    series_description: Mapped[str | None]
+    image_type: Mapped[str | None]
+    dixon: Mapped[str | None]  # water, fat, in phase, out of phase
+    scan_date: Mapped[date | None]
+    sizes: Mapped[str | None]  # "columns x rows x slices"
+    frames: Mapped[int | None]
+    spacing: Mapped[str | None]
+    thickness: Mapped[float | None]
+    dtype: Mapped[str | None]
+    origin: Mapped[str | None]
+    error: Mapped[str | None]
+
+
 class FileLink(Base):
     """child was derived from parent: a label of a scan, a new version, or a copy."""
     __tablename__ = "file_links"
@@ -72,6 +100,17 @@ class FileLink(Base):
     child_id: Mapped[int] = mapped_column(ForeignKey("files.id"))
     parent_id: Mapped[int] = mapped_column(ForeignKey("files.id"))
     relation: Mapped[str]  # label_of, version_of, duplicate_of
+    evidence: Mapped[str] = mapped_column(default="")
+    confirmed: Mapped[bool] = mapped_column(default=False)  # True only after a person agreed
+
+
+class VolunteerFile(Base):
+    """Which volunteer a file belongs to, read from its folder and file names (MF 0398 = MRI 398)."""
+    __tablename__ = "volunteer_files"
+    file_id: Mapped[int] = mapped_column(ForeignKey("files.id"), primary_key=True)
+    volunteer: Mapped[str | None] = mapped_column(index=True)  # None when the names disagree
+    visit: Mapped[str | None]  # PRE, POST, POST2... from the name or folder; None if unknown
+    modality: Mapped[str | None]  # from the header, else from the name prefix
     evidence: Mapped[str] = mapped_column(default="")
     confirmed: Mapped[bool] = mapped_column(default=False)  # True only after a person agreed
 
@@ -109,6 +148,17 @@ class RunFile(Base):
     role: Mapped[str] = mapped_column(primary_key=True)  # input or output
 
 
+def add_new_columns(engine) -> None:
+    """create_all makes new tables but not new columns: add columns that came with a newer version."""
+    with engine.begin() as connection:
+        for table in Base.metadata.sorted_tables:
+            have = {row[1] for row in connection.exec_driver_sql(f'PRAGMA table_info("{table.name}")')}
+            for column in table.columns:
+                if column.name not in have and column.nullable and not column.primary_key:
+                    kind = column.type.compile(engine.dialect)
+                    connection.exec_driver_sql(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {kind}')
+
+
 @contextmanager
 def open_catalog(folder: Path):
     """Open folder/lab.db, creating it if needed. The caller commits."""
@@ -121,6 +171,7 @@ def open_catalog(folder: Path):
 
     try:
         Base.metadata.create_all(engine)
+        add_new_columns(engine)
         with Session(engine) as db:
             yield db
     finally:
