@@ -1,0 +1,17 @@
+path,name,size bytes,format,volunteer (guess),visit (guess),modality,kind
+Echo\MF0901\Pre-Training\Images\a.dcm,a.dcm,10,DICOM,901,PRE,US,image
+Echo\MF0901\Pre-Training\IQ\a.iq,a.iq,11,Raw binary .iq,901,PRE,US,
+Echo\MF0901\Post-Training\Images\b.dcm,b.dcm,12,DICOM,901,POST,US,image
+Scans\All\MF0901-PRE\0\s0.dcm,s0.dcm,20,DICOM,901,PRE,MRI,image
+Scans\All\MF0901-PRE\1\s1.dcm,s1.dcm,21,DICOM,901,PRE,MRI,image
+Scans\All\MF0901-PRE\2\s2.dcm,s2.dcm,22,DICOM,901,PRE,MRI,image
+Scans\Part\MF0901-PRE\0\s0.dcm,s0.dcm,20,DICOM,901,PRE,MRI,image
+Scans\Part\MF0901-PRE\1\s1.dcm,s1.dcm,21,DICOM,901,PRE,MRI,image
+Scans\Later\MF0901-PRE\s9.dcm,s9.dcm,29,DICOM,901,PRE,MRI,image
+Echo\MF0902\Pre-Training\Images\c.dcm,c.dcm,13,DICOM,902,PRE,US,image
+Scans\All\MF0903-POST\s1.dcm,s1.dcm,31,DICOM,903,POST,MRI,image
+Echo\MF0701\Pre-Training\Images\d.dcm,d.dcm,14,DICOM,701,PRE,US,image
+Scans\All\MF0701\s1.dcm,s1.dcm,41,DICOM,701,PRE,MRI,image
+Scans\Copy\MF0701\s1.dcm,s1.dcm,41,DICOM,701,PRE,MRI,image
+Echo\MF0702\Pre-Training\Images\e.dcm,e.dcm,15,DICOM,702,PRE,US,image
+Scans\All\MF0702\s1.dcm,s1.dcm,42,DICOM,702,PRE,MRI,image

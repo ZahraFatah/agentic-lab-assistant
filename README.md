@@ -9,6 +9,9 @@ Local agents for lab work:
 3. The **curator** (in progress) maps the lab's scans. Its first step finds out which file
    formats there are and which readers are missing.
 
+4. The **orchestrator** takes any question and decides which of the three should answer it,
+   or several of them, or none.
+
 ## Run it
 
 ```powershell
@@ -19,6 +22,12 @@ python scripts/index.py sample_data
 python scripts/search.py "how is ejection fraction computed"
 python scripts/ask.py "how is ejection fraction calculated"
 python tests/test_librarian.py
+```
+
+Or let the orchestrator choose the agent:
+
+```powershell
+python scripts/orchestrator.py "What is ejection fraction?"
 ```
 
 Ollama must be running: it lets the search match by meaning. Without Ollama, add
@@ -74,6 +83,18 @@ being copied: unchanged files are skipped. The printed summary has no file or fo
    pairing rule, header fields, ask the person), and Python only accepts its answer when most
    volunteers it finds have both US and MRI. `scripts/curator_agent.py` runs it;
    `scripts/evaluate_curator.py` scores it against a git-ignored answer key.
+   `orchestrator.py` asks a local model for a plan: up to 3 steps, each with an agent and the
+   part of the question it answers, or a question back, or "out of scope". Python checks the
+   plan (the parts must be copied from the question, numbers may not be invented) and sends a
+   bad one back once. It then runs the steps and joins the answers without rewriting them, so
+   sources and errors arrive unchanged. If one agent fails, that is said and the others still
+   answer. Every step sees only its own question, not the answers of earlier steps.
+   `lab_data.py` answers questions about lab data: the model fills in a small query form, Python
+   checks it and runs it on the overview table, and the answer starts with how it was read.
+   It can name the folder of each visit's scans (with copies, compared by name and size) and
+   rank which visits are best for a test, by a fixed rule that is printed with the answer.
+   `authors.py` lists the papers of an author from the first page of each indexed PDF, so
+   people who are only cited are not counted.
 9. `config/models.yaml` sets the model of each agent. Only local Ollama models are connected.
 
 ## Evaluation
@@ -92,6 +113,12 @@ The set is small, so a difference of one question means little.
 
 `python scripts/evaluate_tutor.py sample_data` checks the tutor, including questions the files
 cannot answer. It passes 11 of 11 on the sample and 10 of 10 on the private papers.
+
+`python scripts/evaluate_orchestrator.py --runs 3 --model qwen3:8b qwen3:30b-a3b` scores the
+orchestrator and compares models. It asks 34 questions with a known route (clear, vague,
+multi-step, out of scope, and with an agent that fails on purpose) and 14 questions on an
+invented data table. The prompts were improved on these same questions, so new questions are
+the fairer test.
 
 ## Privacy
 

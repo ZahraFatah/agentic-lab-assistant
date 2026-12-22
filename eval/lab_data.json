@@ -1,0 +1,16 @@
+[
+  {"question": "Which volunteers have no MRI at all?", "volunteers": ["902"]},
+  {"question": "How many volunteers have both ultrasound and MRI?", "volunteers": ["701", "702", "901"]},
+  {"question": "Which volunteers have no echo tracings?", "volunteers": ["702", "902", "903"]},
+  {"question": "Who has raw IQ files?", "volunteers": ["701", "901"]},
+  {"question": "Which volunteers in the 700s have MRI segmentations made by people?", "volunteers": ["701"]},
+  {"question": "Which volunteers have an MRI from the POST visit?", "volunteers": ["903"]},
+  {"question": "Which volunteers have MRI but no ultrasound?", "volunteers": ["903"]},
+  {"question": "Who has at least 100 MRI DICOM files?", "volunteers": ["701", "901"]},
+  {"question": "What is the MRI slice spacing of volunteer 901?", "volunteers": ["901"], "shows": ["MRI slice spacing (mm)"]},
+  {"question": "How many echo tracings does volunteer 701 have?", "volunteers": ["701"], "shows": ["echo tracings"]},
+  {"question": "Does volunteer 905 have an MRI?", "volunteers": [], "unknown": ["905"]},
+  {"question": "In which folder is the MRI of volunteer 901?", "volunteers": ["901"], "shows": ["folders with the data"]},
+  {"question": "Which visits would you recommend for testing a method on both scans?", "volunteers": ["901", "701", "702"]},
+  {"question": "How old is volunteer 901?", "volunteers": null}
+]

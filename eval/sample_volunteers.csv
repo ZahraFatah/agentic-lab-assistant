@@ -1,0 +1,7 @@
+volunteer,visit (guess),group,US cine DICOM,IQ files,echo tracings,echo observers,touched-up tracings,MRI DICOM files,MRI series,MRI cropped images,MRI segmentations by people,MRI observers,MRI segmentations by a model,Dixon parts,MRI pixel spacing (mm),MRI slice spacing (mm),files with a copy elsewhere,labels saved in two versions,status (guess)
+901,PRE,900s,5,3,12,2,0,100,10,2,4,2,0,"fat, water",1.5 x 1.5,10,0,0,invented
+901,POST,900s,5,0,0,0,0,0,0,0,0,0,0,,,,0,0,invented
+902,PRE,900s,4,0,0,0,0,0,0,0,0,0,0,,,,0,0,invented
+903,POST,900s,0,0,0,0,0,90,9,2,0,0,0,,1.5 x 1.5,10,3,0,invented
+701,PRE,700s,6,2,8,1,2,120,12,2,3,1,2,,2 x 2,5,0,1,invented
+702,PRE,700s,3,0,0,0,0,80,8,0,0,0,0,,2 x 2,5,0,0,invented
