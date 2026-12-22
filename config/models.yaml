@@ -3,3 +3,4 @@
 embedding: ollama/nomic-embed-text
 agents:
   tutor: ollama/qwen3:8b
+  curator: ollama/qwen3:30b-a3b

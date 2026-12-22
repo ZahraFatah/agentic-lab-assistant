@@ -22,6 +22,7 @@ from .catalog import File, FileLink, ImageInfo, VolunteerFile
 from .curator import ROOT_NAME
 from .groups import compare_groups, series_details
 from .notes import find_explainers
+from .page import build_page
 from .volunteers import group_of, report as volunteer_report
 
 EXPORT_FOLDER = Path("private") / "lab_metadata"
@@ -33,7 +34,8 @@ DICOM_TAGS = ["StudyDescription", "SeriesDescription", "ProtocolName", "SeriesNu
 COLUMNS = ["volunteer", "visit (guess)", "group", "subgroup (guess, by MRI slice spacing)", "US cine DICOM", "IQ files", "echo tracings",
            "echo observers", "touched-up tracings", "MRI DICOM files", "MRI series", "MRI cropped images",
            "MRI segmentations by people", "MRI observers", "MRI segmentations by a model", "Dixon parts",
-           "MRI pixel spacing (mm)", "MRI slice spacing (mm)", "files with a copy elsewhere", "status (guess)"]
+           "MRI pixel spacing (mm)", "MRI slice spacing (mm)", "files with a copy elsewhere",
+           "labels saved in two versions", "status (guess)"]
 # observer or model at the end of a name: ..._ED_15_<observer>.nrrd, ...-Segmentation-<observer>.seg.nrrd
 ECHO_OBSERVER = re.compile(r"_(?:ED|ES)_\d+_([A-Za-z]+)\d*\.nrrd$", re.I)
 MRI_OBSERVER = re.compile(r"Segmentation-?([^.]*)\.seg\.nrrd$", re.I)
@@ -122,6 +124,14 @@ def volunteer_rows(db: Session, series: list[dict]) -> dict[tuple, dict]:
         name = PurePath(file.path).name
         kind = info.kind if info and not info.error else None
         c["files with a copy elsewhere"] += seen[(name.lower(), file.size_bytes)] > 1 and file.size_bytes > 0
+        if kind == "label" and not ECHO_OBSERVER.search(name):
+            # an MRI segmentation is one piece of work per name; a copy with another size is
+            # a second saved version of it, not new work
+            if ("label", name.lower()) in row["counted"]:
+                c["labels saved in two versions"] += (name.lower(), file.size_bytes) not in row["counted"]
+                row["counted"].add((name.lower(), file.size_bytes))
+                continue
+            row["counted"].add(("label", name.lower()))
         same = (name.lower(), file.size_bytes)
         if file.size_bytes and same in row["counted"]:
             continue  # a copy of a file already counted for this volunteer and visit
@@ -179,7 +189,7 @@ def volunteer_table(rows: dict[tuple, dict]) -> list[list]:
                     c["MRI cropped images"], c["MRI segmentations by people"], len(row["mri observers"]),
                     c["MRI segmentations by a model"], ", ".join(sorted(row["dixon"])),
                     ", ".join(sorted(row["pixel"])), ", ".join(sorted(row["slice"], key=float)),
-                    c["files with a copy elsewhere"], row["status"]])
+                    c["files with a copy elsewhere"], c["labels saved in two versions"], row["status"]])
     return out
 
 
@@ -310,6 +320,7 @@ def build_overview(db: Session, root: str, project: Path, progress=lambda text: 
         "documents.csv lists files that may explain the data by name only; their text is not included.\n"
         + "\n".join(GUESSES) + "\n", encoding="utf-8")
 
+    build_page(out)
     summary = "\n".join(count_lines + group_lines + ["", f"documents that may explain the data: {len(explainers)}"])
     return summary, out
 

@@ -38,7 +38,7 @@ try:
     with open_catalog(catalog) as db:
         summary, out = build_overview(db, root, config.ROOT, lambda text: print(text, flush=True))
     print(summary)
-    print(f"\nExport written to {out.relative_to(config.ROOT)} (ignored by git). Open overview.xlsx there.")
+    print(f"\nExport written to {out.relative_to(config.ROOT)} (ignored by git). Open overview.xlsx or lab_data_overview.html there.")
 except KeyboardInterrupt:
     sys.exit("\nStopped. Run the same command to continue.")
 except ValueError as error:

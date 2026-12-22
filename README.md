@@ -69,6 +69,11 @@ being copied: unchanged files are skipped. The printed summary has no file or fo
    and writes a metadata export to `private/lab_metadata/` (ignored by git; the script
    refuses to run if it is not). The export has names, sizes, dates and header fields, but
    no pixel, voxel or IQ values, person names, birth dates or raw patient IDs.
+   `curator_agent.py` is the same job done by an agent instead of fixed rules: a local model
+   explores the metadata export with read-only tools (sample names, count by a regex, test a
+   pairing rule, header fields, ask the person), and Python only accepts its answer when most
+   volunteers it finds have both US and MRI. `scripts/curator_agent.py` runs it;
+   `scripts/evaluate_curator.py` scores it against a git-ignored answer key.
 9. `config/models.yaml` sets the model of each agent. Only local Ollama models are connected.
 
 ## Evaluation

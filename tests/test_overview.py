@@ -59,6 +59,10 @@ class OverviewTest(unittest.TestCase):
         copy.mkdir()
         (copy / "MF0398PRE_3_ED_15_Zed.nrrd").write_bytes(
             (us / "MF0398" / "Pre-Training" / "Traced Contour" / "MF0398PRE_3_ED_15_Zed.nrrd").read_bytes())
+        # a second saved version of the same segmentation (same name, other size) in another export
+        (mri / "export2" / "MF0398PRE").mkdir(parents=True)
+        nrrd.write(str(mri / "export2" / "MF0398PRE" / "MF0398PRE_ED_muscle.seg.nrrd"), label + 1,
+                   {"Segment0_Name": "quadriceps", "Segment0_ID": "Segment_1", "edited": "again"})
         survey(self.data, self.catalog)
 
     def export(self):
@@ -74,6 +78,7 @@ class OverviewTest(unittest.TestCase):
         self.assertEqual((first["echo tracings"], first["echo observers"]), ("2", "2"))
         self.assertEqual((first["MRI segmentations by people"], first["MRI segmentations by a model"]), ("1", "1"))
         self.assertEqual(first["status (guess)"], "US + MRI, echo traced, MRI segmented")
+        self.assertEqual(first["labels saved in two versions"], "1")
         self.assertEqual(volunteers[("598", "")]["status (guess)"], "MRI only, untouched")
         self.assertEqual(volunteers[("598", "")]["group"], "500s")
         self.assertEqual(first["subgroup (guess, by MRI slice spacing)"], "300s, 10 mm slices")
@@ -94,6 +99,11 @@ class OverviewTest(unittest.TestCase):
         for secret in ("VOL-007", "VOL-008", "Zorblatt", "Quixly", "slice thickness 3 mm for the 300s"):
             self.assertNotIn(secret, everything)
         self.assertTrue((out / "overview.xlsx").exists())
+        page = (out / "lab_data_overview.html").read_text(encoding="utf-8")
+        self.assertIn('"volunteer": "398"', page)
+        self.assertNotIn("http", page.split("<script>")[0] + page.split("</script>")[-1])  # nothing loaded from the web
+        for secret in ("VOL-007", "Zorblatt", "Quixly"):
+            self.assertNotIn(secret, page)
 
     def test_an_older_catalog_gets_the_new_column(self):
         import sqlite3
@@ -129,7 +139,7 @@ class OverviewTest(unittest.TestCase):
         db = sqlite3.connect(self.catalog / "lab.db")
         kinds = db.execute("select count(*) from image_info where kind = 'label'").fetchone()[0]
         db.close()
-        self.assertEqual(kinds, 5)  # two Slicer segmentations and three echo tracings (one a copy)
+        self.assertEqual(kinds, 6)  # three Slicer segmentations (one a second version) and three echo tracings (one a copy)
 
     def test_refuses_when_the_export_folder_is_not_ignored(self):
         (self.project / ".gitignore").write_text("index/\n", encoding="utf-8")
